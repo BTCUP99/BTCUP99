@@ -5,23 +5,32 @@
 
 ### 🧰 开源项目 · Projects
 
-<a href="https://github.com/BTCUP99/postglow">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/panel-postglow-dark.svg">
-    <img alt="Postglow · 账号复盘 — a local Mac app that reviews your X posts" src="assets/panel-postglow-light.svg" width="100%">
-  </picture>
+<a href="https://github.com/BTCUP99/gagcha">
+  <img alt="Gagcha 笑抽 — 一句话或一张图，抽出一组中文搞怪 GIF" src="assets/panel-gagcha.svg" width="100%">
+  <img alt="Gagcha 笑抽：扭蛋机抽出一组表情 GIF" src="assets/gif-gagcha.gif" width="100%">
 </a>
+
+<sub><a href="https://github.com/BTCUP99/gagcha#快速开始">⚡ 快速开始</a> · <a href="https://github.com/BTCUP99/gagcha/blob/main/CHANGELOG.md">📝 更新记录</a> · <a href="https://github.com/BTCUP99/gagcha/issues/new/choose">💬 反馈</a></sub>
+
+<a href="https://github.com/BTCUP99/postglow">
+  <img alt="Postglow · 账号复盘 — a local Mac app that reviews your X posts" src="assets/panel-postglow.svg" width="100%">
+  <img alt="Postglow：帖子亮起来，找出最佳发帖时段" src="assets/gif-postglow.gif" width="100%">
+</a>
+
+<sub><a href="https://github.com/BTCUP99/postglow/releases/latest">⬇️ 下载 DMG</a> · <a href="https://github.com/BTCUP99/postglow/blob/main/CHANGELOG.md">📝 更新记录</a> · <a href="https://github.com/BTCUP99/postglow/issues">💬 反馈</a></sub>
 
 <a href="https://github.com/BTCUP99/jax-stopwatch">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/panel-jax-dark.svg">
-    <img alt="jax-stopwatch — push-to-talk AI on your wrist" src="assets/panel-jax-light.svg" width="100%">
-  </picture>
+  <img alt="jax-stopwatch — push-to-talk AI on your wrist" src="assets/panel-jax.svg" width="100%">
+  <img alt="jax-stopwatch：按住手表说话，Mac 帮你办" src="assets/gif-jax.gif" width="100%">
 </a>
 
-| 项目 | 一句话 | 安装 |
-|---|---|---|
-| [**Postglow · 账号复盘**](https://github.com/BTCUP99/postglow) | 每小时读一次你的 X 帖子，在本地告诉你哪些帖子被看、什么时候发更好、粉丝从哪来。不用登录、不用 API Key。 | [下载 DMG](https://github.com/BTCUP99/postglow/releases/latest) 或一行命令 |
-| [**jax-stopwatch**](https://github.com/BTCUP99/jax-stopwatch) | 把 M5Stack StopWatch 变成 Codex / Webhook Agent 的随身语音入口：按住说话，Mac 帮你办。 | 照着 README 让你的 Agent 帮你装 |
+<sub><a href="https://github.com/BTCUP99/jax-stopwatch#最省心的安装交给你的-agent">⚡ 安装指南</a> · <a href="https://github.com/BTCUP99/jax-stopwatch/blob/main/CHANGELOG.md">📝 更新记录</a> · <a href="https://github.com/BTCUP99/jax-stopwatch/issues">💬 反馈</a></sub>
+
+<a href="https://github.com/BTCUP99/grok-bot-avatar-tool">
+  <img alt="Grok Bot 头像工具 — 42 款原创头像（社区工具，非官方）" src="assets/panel-grok-avatar.svg" width="100%">
+  <img alt="Grok Bot 头像工具：42 款原创头像轮流登场" src="assets/gif-grok-avatar.gif" width="100%">
+</a>
+
+<sub><a href="https://github.com/BTCUP99/grok-bot-avatar-tool/releases">⬇️ 下载 macOS 版</a> · <a href="https://github.com/BTCUP99/grok-bot-avatar-tool/blob/main/CHANGELOG.md">📝 更新记录</a> · <a href="https://github.com/BTCUP99/grok-bot-avatar-tool/issues/new/choose">💬 反馈</a></sub>
 
 <sub>更多实用工具在路上 · More tools on the way. 欢迎 Star、Issue 和 PR。</sub>

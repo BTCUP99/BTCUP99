@@ -1,7 +1,7 @@
-"""Draw one project panel per repo (light and dark SVG) from live GitHub data.
+"""Draw one slim project panel per repo (dark SVG, 1000x100) from live GitHub data.
 
 Run by .github/workflows/panel.yml every day; keeps the last good numbers when the API is unreachable.
-Add a project by adding an entry to PROJECTS and an <a><picture> block to README.md.
+Add a project by adding an entry to PROJECTS and an <a> block with its panel and GIF strip to README.md.
 """
 import base64
 import datetime as dt
@@ -16,20 +16,18 @@ ASSETS = ROOT / "assets"
 CACHE = ASSETS / "panel-data.json"
 
 PROJECTS = [
+    dict(slug="gagcha", repo="BTCUP99/gagcha", title="Gagcha 笑抽", art="tile", image="gagcha-machine.png",
+         badge=("New", "#8b5cf6"), accent="#8b5cf6",
+         tag="一句话或一张图，抽出一组中文搞怪 GIF 的 Codex 技能"),
     dict(slug="postglow", repo="BTCUP99/postglow", title="Postglow · 账号复盘", art="icon", image="postglow-icon.png",
-         badge=("New", "#5b6cff", 70, 690), accent="#5b6cff",
-         tag="一个轻量的 Mac 小工具，在本地复盘你的 X 帖子",
-         en="Which posts got read, which hour and form work, where followers came from.",
-         tech="Tauri 2 · Rust · plain JS · macOS universal · MIT",
-         chips=[("🔑 No login", 100), ("💻 Local only", 108), ("⏱️ Hourly", 92), ("🧲 Follower sources", 150),
-                ("🪶 Lightweight", 116)]),
+         badge=("New", "#5b6cff"), accent="#5b6cff",
+         tag="在本地复盘你的 X 帖子：哪条被看了，什么时候发更好"),
     dict(slug="jax", repo="BTCUP99/jax-stopwatch", title="jax-stopwatch", art="watch", image="jax-face.jpg",
-         badge=("Active", "#22c55e", 92, 612), accent="#ff9a4d",
-         tag="按住说话，Mac 帮你办 —— 手腕上的 Codex / Agent 语音入口",
-         en="Push-to-talk from an M5Stack StopWatch to Codex & webhook agents, through your Mac.",
-         tech="ESP32-S3 firmware · Python bridge · MLX Whisper · MIT",
-         chips=[("🎙️ Push-to-talk", 124), ("🔒 Local Whisper", 132), ("📶 Wi-Fi anywhere", 138), ("🔔 X alerts", 92),
-                ("🎨 Avatars", 88)]),
+         badge=("Active", "#22c55e"), accent="#ff9a4d",
+         tag="把 M5Stack StopWatch 变成 Codex / Agent 的随身语音入口"),
+    dict(slug="grok-avatar", repo="BTCUP99/grok-bot-avatar-tool", title="Grok Bot 头像工具", art="icon",
+         image="grok-milkcat.png", badge=("Preview", "#2dd4bf"), accent="#2dd4bf",
+         tag="给 Grok Bot 换上 42 款原创头像 · 社区工具（非官方）"),
 ]
 
 
@@ -49,7 +47,9 @@ def collect(repo, data):
     except Exception as error:  # keep the last good values
         print(repo, "repo:", error)
     try:
-        data["release"] = api(f"repos/{repo}/releases/latest")["tag_name"]
+        releases = api(f"repos/{repo}/releases?per_page=1")  # newest, pre-releases included
+        if releases:
+            data["release"] = releases[0]["tag_name"]
     except Exception as error:
         print(repo, "release:", error)
     try:
@@ -64,8 +64,6 @@ def collect(repo, data):
 THEMES = {
     "dark": dict(bg1="#0b0f17", bg2="#141a28", card="#ffffff08", line="#ffffff1c", fg="#f3f5f9", sub="#aeb6c6",
                  muted="#727c90", bezel="#2d323c", glow=".5"),
-    "light": dict(bg1="#f8f9fc", bg2="#eef1f7", card="#ffffffd9", line="#d9dee8", fg="#141a24", sub="#4a5568",
-                  muted="#8a94a6", bezel="#c9ced8", glow=".25"),
 }
 
 
@@ -77,66 +75,68 @@ def art(p, t):
         return (f'<circle cx="170" cy="200" r="132" fill="{t["bezel"]}"/><circle cx="170" cy="200" r="122" fill="#0b0c0f"/>'
                 f'<circle cx="170" cy="200" r="112" fill="#000"/>'
                 f'<image clip-path="url(#screen)" x="58" y="88" width="224" height="224" href="{src}" xlink:href="{src}"/>')
+    if p["art"] == "tile":  # an opaque square picture: round its corners like an app icon
+        return (f'<rect x="66" y="104" width="208" height="208" rx="46" fill="#000" opacity=".18" filter="url(#blur)"/>'
+                f'<image clip-path="url(#tile)" x="50" y="80" width="240" height="240" href="{src}" xlink:href="{src}"/>')
     # App icon: the PNG already carries the macOS squircle; add a soft shadow under it.
     return (f'<rect x="66" y="104" width="208" height="208" rx="46" fill="#000" opacity=".18" filter="url(#blur)"/>'
             f'<image x="50" y="80" width="240" height="240" href="{src}" xlink:href="{src}"/>')
 
 
+def width(text, size):
+    """Rough text width: CJK is square, spaces and dots are narrow, other characters average out."""
+    return sum(size * (1.0 if ord(c) > 0x2e80 else 0.3 if c in " ·.-" else 0.58) for c in text)
+
+
 def panel(p, data, theme):
+    """A 1000x100 name strip; the project's GIF sits right under it, so the bottom corners stay square."""
     t = THEMES[theme]
     ci = data.get("ci")
     ci_text, ci_color = {"success": ("passing", "#22c55e"), "failure": ("failing", "#ef4444")}.get(ci, ("—", t["muted"]))
-    stats = [("STARS", str(data.get("stars", 0)), t["fg"]), ("FORKS", str(data.get("forks", 0)), t["fg"]),
-             ("RELEASE", data.get("release") or "—", t["fg"]), ("CI", ci_text, ci_color)]
-    tiles = ""
-    for i, (label, value, color) in enumerate(stats):
-        x = 360 + i * 152
-        tiles += (f'<g transform="translate({x},196)"><rect width="140" height="76" rx="14" fill="{t["card"]}" stroke="{t["line"]}"/>'
-                  f'<text x="16" y="28" class="label">{label}</text>'
-                  f'<text x="16" y="58" class="value" fill="{color}">{html.escape(value)}</text></g>')
-    chips, x = "", 360
-    for text, w in p["chips"]:
-        chips += (f'<g transform="translate({x},296)"><rect width="{w:.0f}" height="30" rx="15" fill="{t["card"]}" stroke="{t["line"]}"/>'
-                  f'<text x="{w / 2:.0f}" y="20" text-anchor="middle" class="chip">{html.escape(text)}</text></g>')
+    stats = [("★", str(data.get("stars", 0)), t["fg"]), ("RELEASE", data.get("release") or "—", t["fg"]),
+             ("CI", ci_text, ci_color)]
+    sizes = [(len(label) * 8.6, width(value, 15)) for label, value, _ in stats]  # 11px caps with letter-spacing
+    x = 976 - sum(lw + vw + 34 for lw, vw in sizes) - 8 * (len(stats) - 1)  # right-aligned
+    pills = ""
+    for (label, value, color), (lw, vw) in zip(stats, sizes):
+        w = lw + vw + 34
+        pills += (f'<g transform="translate({x:.0f},20)"><rect width="{w:.0f}" height="30" rx="15" fill="{t["card"]}" stroke="{t["line"]}"/>'
+                  f'<text x="14" y="20" class="label">{label}</text>'
+                  f'<text x="{lw + 22:.0f}" y="20" class="value" fill="{color}">{html.escape(value)}</text></g>')
         x += w + 8
-    badge, color, bw, bx = p["badge"]  # bx: left edge, set by eye after the title
+    badge, color = p["badge"]
+    bx, bw = 108 + width(p["title"], 26) + 14, width(badge, 12) + 40
     updated = data.get("pushed") or dt.date.today().isoformat()
     title = html.escape(p["title"])
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000" height="400" viewBox="0 0 1000 400" role="img" aria-label="{title} project panel">
+    s = 68 / 240  # the art is drawn in a 240px box centred on (170, 200); shrink it to 68px centred on (58, 50)
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000" height="100" viewBox="0 0 1000 100" role="img" aria-label="{title} project panel">
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{t["bg1"]}"/><stop offset="1" stop-color="{t["bg2"]}"/></linearGradient>
 <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="{p["accent"]}" stop-opacity="{t["glow"]}"/><stop offset="1" stop-color="{p["accent"]}" stop-opacity="0"/></radialGradient>
-<radialGradient id="glow2" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#5b6cff" stop-opacity="{t["glow"]}"/><stop offset="1" stop-color="#5b6cff" stop-opacity="0"/></radialGradient>
+<clipPath id="tile"><rect x="50" y="80" width="240" height="240" rx="52"/></clipPath>
 <clipPath id="screen"><circle cx="170" cy="200" r="112"/></clipPath>
 <filter id="blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="12"/></filter>
 <style>
 text{{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Helvetica,Arial,sans-serif}}
-.title{{font-size:34px;font-weight:700;fill:{t["fg"]}}}
-.tag{{font-size:17px;fill:{t["sub"]}}}
-.en{{font-size:14px;fill:{t["muted"]}}}
-.label{{font-size:11px;font-weight:600;letter-spacing:1.5px;fill:{t["muted"]}}}
-.value{{font-size:24px;font-weight:700}}
-.chip{{font-size:13px;fill:{t["sub"]}}}
+.title{{font-size:26px;font-weight:700;fill:{t["fg"]}}}
+.tag{{font-size:15px;fill:{t["sub"]}}}
+.label{{font-size:11px;font-weight:600;letter-spacing:1px;fill:{t["muted"]}}}
+.value{{font-size:15px;font-weight:700}}
 .foot{{font-size:12px;fill:{t["muted"]}}}
 .pulse{{animation:pulse 2.4s ease-in-out infinite}} @keyframes pulse{{50%{{opacity:.35}}}}
-.bob{{animation:bob 5s ease-in-out infinite}} @keyframes bob{{50%{{transform:translateY(-6px)}}}}
 </style>
 </defs>
-<rect width="1000" height="400" rx="22" fill="url(#bg)" stroke="{t["line"]}"/>
-<circle cx="170" cy="200" r="190" fill="url(#glow)"/><circle cx="900" cy="60" r="160" fill="url(#glow2)"/>
-<g class="bob">{art(p, t)}</g>
-<text x="360" y="78" class="title">{title}</text>
-<g transform="translate({bx},52)"><rect width="{bw}" height="28" rx="14" fill="{color}1f" stroke="{color}66"/>
-<circle cx="18" cy="14" r="5" fill="{color}" class="pulse"/><text x="30" y="19" font-size="13" font-weight="600" fill="{color}">{badge}</text></g>
-<text x="360" y="118" class="tag">{html.escape(p["tag"])}</text>
-<text x="360" y="146" class="en">{html.escape(p["en"])}</text>
-<text x="360" y="176" class="en">{html.escape(p["tech"])}</text>
-{tiles}
-{chips}
-<text x="360" y="366" class="foot">Updated {updated} · github.com/{p["repo"]}</text>
+<path d="M20 0H980A20 20 0 0 1 1000 20V100H0V20A20 20 0 0 1 20 0Z" fill="url(#bg)"/>
+<circle cx="58" cy="50" r="64" fill="url(#glow)"/>
+<g transform="translate({58 - 170 * s:.1f},{50 - 200 * s:.1f}) scale({s:.4f})">{art(p, t)}</g>
+<text x="108" y="44" class="title">{title}</text>
+<g transform="translate({bx:.0f},23)"><rect width="{bw:.0f}" height="26" rx="13" fill="{color}1f" stroke="{color}66"/>
+<circle cx="16" cy="13" r="4.5" fill="{color}" class="pulse"/><text x="27" y="18" font-size="12" font-weight="600" fill="{color}">{badge}</text></g>
+<text x="108" y="76" class="tag">{html.escape(p["tag"])}</text>
+<text x="976" y="77" text-anchor="end" class="foot">Updated {updated}</text>
+{pills}
 </svg>
 '''
-
 
 if __name__ == "__main__":
     cache = json.loads(CACHE.read_text()) if CACHE.exists() else {}
@@ -144,7 +144,7 @@ if __name__ == "__main__":
         cache = {"BTCUP99/jax-stopwatch": cache}
     for p in PROJECTS:
         cache[p["repo"]] = collect(p["repo"], cache.get(p["repo"], {}))
-        for theme in THEMES:
-            (ASSETS / f"panel-{p['slug']}-{theme}.svg").write_text(panel(p, cache[p["repo"]], theme))
+        # Dark only: the strip sits on top of a dark GIF and should read as one card in either GitHub theme.
+        (ASSETS / f"panel-{p['slug']}.svg").write_text(panel(p, cache[p["repo"]], "dark"))
     CACHE.write_text(json.dumps(cache, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(cache, ensure_ascii=False))
