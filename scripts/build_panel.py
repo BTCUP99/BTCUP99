@@ -1,7 +1,7 @@
 """Draw one slim project panel per repo (dark SVG, 1000x100) from live GitHub data.
 
 Run by .github/workflows/panel.yml every day; keeps the last good numbers when the API is unreachable.
-Add a project by adding an entry to PROJECTS and an <a> block with its panel and GIF strip to README.md.
+Also draws the button row under each card. Add a project by adding an entry to PROJECTS and a block\nwith its panel, GIF strip and buttons to README.md.
 """
 import base64
 import datetime as dt
@@ -138,6 +138,22 @@ text{{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Mic
 </svg>
 '''
 
+# Secondary buttons shared by every card: file name -> label.
+BUTTONS = {"quickstart": "快速开始", "install": "安装指南", "dmg": "↓ 下载 DMG", "macos": "↓ 下载 macOS 版",
+           "changelog": "更新记录", "feedback": "反馈"}
+
+
+def button(label, fill, stroke, color):
+    """A 36px-high button image; README links each one on its own, so GitHub keeps it visible."""
+    w = round(width(label, 14) + 40)
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="36" viewBox="0 0 {w} 36" role="img" aria-label="{html.escape(label)}">
+<style>text{{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Helvetica,Arial,sans-serif;font-size:14px;font-weight:600}}</style>
+<rect x=".5" y=".5" width="{w - 1}" height="35" rx="9" fill="{fill}" stroke="{stroke}"/>
+<text x="{w / 2}" y="23" text-anchor="middle" fill="{color}">{html.escape(label)}</text>
+</svg>
+'''
+
+
 if __name__ == "__main__":
     cache = json.loads(CACHE.read_text()) if CACHE.exists() else {}
     if "stars" in cache:  # the old single-project format
@@ -146,5 +162,9 @@ if __name__ == "__main__":
         cache[p["repo"]] = collect(p["repo"], cache.get(p["repo"], {}))
         # Dark only: the strip sits on top of a dark GIF and should read as one card in either GitHub theme.
         (ASSETS / f"panel-{p['slug']}.svg").write_text(panel(p, cache[p["repo"]], "dark"))
+        (ASSETS / f"btn-view-{p['slug']}.svg").write_text(button("查看项目 →", p["accent"], p["accent"], "#ffffff"))
+    for name, label in BUTTONS.items():
+        # Light, like GitHub's own buttons, so the coloured "查看项目" stands out.
+        (ASSETS / f"btn-{name}.svg").write_text(button(label, "#f6f8fa", "#d1d9e0", "#1f2328"))
     CACHE.write_text(json.dumps(cache, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(cache, ensure_ascii=False))
